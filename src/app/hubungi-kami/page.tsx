@@ -36,7 +36,7 @@ function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
-const ADMIN_WHATSAPP = "6281234567890";
+const ADMIN_WHATSAPP = "6285839152149";
 const INSTAGRAM_HANDLE = "@invitas.studio";
 const INSTAGRAM_URL = "https://instagram.com/invitas.studio";
 
@@ -287,7 +287,7 @@ export default function HubungiKamiPage() {
                     WhatsApp Admin Invitas
                   </h3>
                   <p className="text-xl font-extrabold text-[#D26230] mt-2">
-                    +62 812-3456-7890
+                    +62 858-3915-2149
                   </p>
                 </div>
                 <p className="text-xs lg:text-sm opacity-80 leading-relaxed">
@@ -304,7 +304,7 @@ export default function HubungiKamiPage() {
                 className="bloom-pill-btn w-full py-3.5 px-6 bg-[#25D366] text-[#111] text-xs font-extrabold flex items-center justify-center gap-2 shadow-md hover:opacity-95"
               >
                 <Phone className="w-4 h-4" />
-                <span>Chat WhatsApp (+62 812-3456-7890)</span>
+                <span>Chat WhatsApp (+62 858-3915-2149)</span>
                 <ArrowUpRight className="w-4 h-4" />
               </a>
             </div>

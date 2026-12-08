@@ -25,7 +25,7 @@ interface CartCheckoutModalProps {
   onClose: () => void;
 }
 
-const ADMIN_WHATSAPP = "6281234567890";
+const ADMIN_WHATSAPP = "6285839152149";
 
 export default function CartCheckoutModal({
   items,

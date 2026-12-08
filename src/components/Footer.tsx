@@ -99,13 +99,13 @@ export default function Footer() {
             Hubungi Kami
           </h4>
           <a
-            href="https://wa.me/6281234567890"
+            href="https://wa.me/6285839152149"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 font-semibold hover:text-[#D26230] transition-colors"
           >
             <Phone className="w-4 h-4 text-[#D26230]" />
-            <span>WhatsApp Admin: +62 812-3456-7890</span>
+            <span>WhatsApp Admin: +62 858-3915-2149</span>
           </a>
           <a
             href="https://instagram.com/invitas.studio"

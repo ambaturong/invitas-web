@@ -25,7 +25,7 @@ interface BuyerDashboardProps {
   onOrdersUpdated?: () => Promise<void> | void;
 }
 
-const ADMIN_WHATSAPP = "6281234567890";
+const ADMIN_WHATSAPP = "6285839152149";
 
 const STATUS_BADGES: Record<OrderStatusType, { label: string; style: string }> = {
   pending_payment: {
