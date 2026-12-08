@@ -117,8 +117,6 @@ export default function AdminDashboard({
   const [description, setDescription] = useState("");
   const [livePreviewTheme, setLivePreviewTheme] = useState("wedding-classic");
   const [priceDigital, setPriceDigital] = useState<number>(85000);
-  const [pricePhysical, setPricePhysical] = useState<number>(250000);
-  const [priceBundle, setPriceBundle] = useState<number>(310000);
   const [namePrintFee, setNamePrintFee] = useState<number>(500);
   const [weightGram, setWeightGram] = useState<number>(500);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -127,8 +125,6 @@ export default function AdminDashboard({
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [editPrices, setEditPrices] = useState({
     digital: 0,
-    physical: 0,
-    bundle: 0,
     namePrintFee: 0,
   });
   const [isSavingPrices, setIsSavingPrices] = useState(false);
@@ -336,8 +332,9 @@ export default function AdminDashboard({
         preview_image: finalImageUrl,
         live_preview_theme: livePreviewTheme,
         price_digital: Number(priceDigital),
-        price_physical: Number(pricePhysical),
-        price_bundle: Number(priceBundle),
+        // Harga fisik & bundling per pcs diatur di tab Harga Paket Layanan.
+        price_physical: paketSettings.paket_fisik_per_pcs,
+        price_bundle: paketSettings.paket_bundling_per_pcs,
         name_print_fee_per_pcs: Number(namePrintFee),
         weight_gram: Number(weightGram) || 250,
         is_active: true,
@@ -376,19 +373,12 @@ export default function AdminDashboard({
     setEditingProductId(product.id);
     setEditPrices({
       digital: Number(product.price_digital),
-      physical: Number(product.price_physical),
-      bundle: Number(product.price_bundle),
       namePrintFee: Number(product.name_print_fee_per_pcs),
     });
   };
 
   const handleSavePrices = async (productId: number) => {
-    const values = [
-      editPrices.digital,
-      editPrices.physical,
-      editPrices.bundle,
-      editPrices.namePrintFee,
-    ];
+    const values = [editPrices.digital, editPrices.namePrintFee];
     if (values.some((v) => !Number.isFinite(v) || v < 0)) {
       alert("Harga tidak boleh kosong, negatif, atau bukan angka.");
       return;
@@ -399,8 +389,6 @@ export default function AdminDashboard({
       .from("products")
       .update({
         price_digital: Math.round(editPrices.digital),
-        price_physical: Math.round(editPrices.physical),
-        price_bundle: Math.round(editPrices.bundle),
         name_print_fee_per_pcs: Math.round(editPrices.namePrintFee),
       })
       .eq("id", productId);
@@ -960,32 +948,6 @@ export default function AdminDashboard({
               </div>
               <div>
                 <label className="text-[11px] font-bold block mb-1">
-                  Paket 2: Fisik (Rp)
-                </label>
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  value={pricePhysical}
-                  onChange={(e) => setPricePhysical(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl text-xs font-extrabold bg-[var(--bg-pill)] outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold block mb-1">
-                  Paket 3: Bundling (Rp)
-                </label>
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  value={priceBundle}
-                  onChange={(e) => setPriceBundle(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl text-xs font-extrabold bg-[var(--bg-pill)] outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold block mb-1">
                   Cetak Nama / tamu (Rp)
                 </label>
                 <input
@@ -1064,12 +1026,13 @@ export default function AdminDashboard({
                       </strong>{" "}
                       • Fisik:{" "}
                       <strong>
-                        {formatRupiah(Number(product.price_physical))}
+                        {formatRupiah(paketSettings.paket_fisik_per_pcs)}
                       </strong>{" "}
-                      • Bundling:{" "}
+                      /pcs • Bundling:{" "}
                       <strong>
-                        {formatRupiah(Number(product.price_bundle))}
-                      </strong>
+                        {formatRupiah(paketSettings.paket_bundling_per_pcs)}
+                      </strong>{" "}
+                      /pcs
                       • Biaya nama:{" "}
                       <strong>
                         {formatRupiah(Number(product.name_print_fee_per_pcs))}
@@ -1082,8 +1045,6 @@ export default function AdminDashboard({
                         {(
                           [
                             ["digital", "Harga Digital (Rp)"],
-                            ["physical", "Harga Fisik (Rp)"],
-                            ["bundle", "Harga Bundling (Rp)"],
                             ["namePrintFee", "Biaya Nama / pcs (Rp)"],
                           ] as const
                         ).map(([key, label]) => (

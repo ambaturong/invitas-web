@@ -1,6 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  SITE_SETTING_DEFAULTS,
+  SiteSettings,
+  fetchSiteSettings,
+} from "@/lib/siteSettings";
 import Link from "next/link";
 import {
   Eye,
@@ -22,6 +27,20 @@ import { useStore } from "@/context/StoreContext";
 import { templateForTheme } from "@/lib/templates";
 
 export default function ExplorePage() {
+  const [paketPrices, setPaketPrices] = useState<SiteSettings>({
+    ...SITE_SETTING_DEFAULTS,
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings().then((s) => {
+      if (active) setPaketPrices(s);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const {
     categories,
     catalogSource,
@@ -294,7 +313,8 @@ export default function ExplorePage() {
                               <span>Cetak</span>
                             </p>
                             <p className="text-xs font-extrabold">
-                              {formatRupiah(Number(product.price_physical))}
+                              {formatRupiah(paketPrices.paket_fisik_per_pcs)}
+                              <span className="text-[9px] font-normal"> /pcs</span>
                             </p>
                           </div>
 
@@ -304,7 +324,8 @@ export default function ExplorePage() {
                               <span>Bundling</span>
                             </p>
                             <p className="text-xs font-extrabold">
-                              {formatRupiah(Number(product.price_bundle))}
+                              {formatRupiah(paketPrices.paket_bundling_per_pcs)}
+                              <span className="text-[9px] font-normal"> /pcs</span>
                             </p>
                           </div>
                         </div>
