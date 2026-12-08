@@ -14,16 +14,23 @@ import {
   ShieldCheck,
   Palette,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import {
+  SITE_SETTING_DEFAULTS,
+  SiteSettings,
+  fetchSiteSettings,
+  formatRupiahPlain,
+} from "@/lib/siteSettings";
 
-const PACKAGES = [
+const buildPackages = (s: SiteSettings) => [
   {
     id: "digital",
     badge: "PAKET 1 • INSTAN & PRAKTIS",
     title: "Paket 1: Digital Image",
     subtitle: "Siap Sebar Tanpa Batas & Bebas Ongkos Kirim",
-    priceLabel: "Mulai Rp 35.000",
+    priceLabel: `Mulai ${formatRupiahPlain(s.paket_digital_mulai)}`,
     priceNote: "Sekali bayar per desain acara",
     featured: false,
     icon: Layers,
@@ -48,7 +55,7 @@ const PACKAGES = [
     badge: "PAKET 2 • CETAK PREMIUM",
     title: "Paket 2: Fisik Cetak",
     subtitle: "Berkesan & Bertekstur untuk Tamu Kehormatan",
-    priceLabel: "Mulai Rp 4.500 / pcs",
+    priceLabel: `Mulai ${formatRupiahPlain(s.paket_fisik_per_pcs)} / pcs`,
     priceNote: "Minimal pemesanan 50 pcs",
     featured: false,
     icon: Printer,
@@ -57,7 +64,7 @@ const PACKAGES = [
     highlights: [
       "Pilihan kertas Art Carton 260/310 gsm atau Fancy Paper (Linen / Jasmine) premium",
       "Sudah termasuk Amplop Eksklusif yang serasi dengan warna dan tema desain",
-      "Label nama penerima tercetak rapi per kartu dari file .CSV / .TXT (Rp 400–500/pcs)",
+      `Label nama penerima tercetak rapi per kartu dari file .CSV / .TXT (${formatRupiahPlain(s.label_nama_min_per_pcs)}–${formatRupiahPlain(s.label_nama_max_per_pcs)}/pcs)`,
       "Finishing potong presisi, garis lipat halus (creasing), dan plastik pelindung",
       "Pengemasan aman berlapis bubble wrap & kardus tebal ke seluruh Indonesia",
     ],
@@ -73,7 +80,7 @@ const PACKAGES = [
     badge: "PAKET 3 • TERFAVORIT & PALING HEMAT",
     title: "Paket 3: Bundling Lengkap",
     subtitle: "Kombinasi Digital Image + Fisik Cetak Satu Pintu",
-    priceLabel: "Mulai Rp 6.000 / pcs",
+    priceLabel: `Mulai ${formatRupiahPlain(s.paket_bundling_per_pcs)} / pcs`,
     priceNote: "Sudah termasuk seluruh file digital multi-rasio!",
     featured: true,
     icon: Package,
@@ -141,6 +148,22 @@ const COMPARISON_ROWS = [
 ];
 
 export default function PaketLayananPage() {
+  const [settings, setSettings] = useState<SiteSettings>({
+    ...SITE_SETTING_DEFAULTS,
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings().then((s) => {
+      if (active) setSettings(s);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const PACKAGES = buildPackages(settings);
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />

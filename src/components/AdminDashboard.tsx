@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ClipboardList,
+  Package,
   PlusCircle,
   Tag,
   Upload,
@@ -13,6 +14,9 @@ import {
   CheckCircle2,
   Sparkles,
   ShieldAlert,
+  Pencil,
+  Save,
+  X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -24,6 +28,13 @@ import {
   UserProfile,
 } from "@/lib/types";
 import { SHOWCASE_PRODUCTS } from "@/lib/showcaseArtwork";
+import {
+  SITE_SETTING_DEFAULTS,
+  SITE_SETTING_LABELS,
+  SiteSettingKey,
+  SiteSettings,
+  fetchSiteSettings,
+} from "@/lib/siteSettings";
 import TemplateDownloads from "./TemplateDownloads";
 
 interface AdminDashboardProps {
@@ -35,7 +46,7 @@ interface AdminDashboardProps {
   onDataUpdated: () => Promise<void> | void;
 }
 
-type AdminTab = "orders" | "products" | "promos";
+type AdminTab = "orders" | "products" | "promos" | "paket";
 
 const STATUS_LABELS: Record<
   OrderStatusType,
@@ -113,6 +124,28 @@ export default function AdminDashboard({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<number | null>(null);
+  const [editPrices, setEditPrices] = useState({
+    digital: 0,
+    physical: 0,
+    bundle: 0,
+    namePrintFee: 0,
+  });
+  const [isSavingPrices, setIsSavingPrices] = useState(false);
+  const [paketSettings, setPaketSettings] = useState<SiteSettings>({
+    ...SITE_SETTING_DEFAULTS,
+  });
+  const [isSavingPaket, setIsSavingPaket] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings().then((s) => {
+      if (active) setPaketSettings(s);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Form promo baru sesuai kolom tabel public.promos
   const [promoCode, setPromoCode] = useState("");
@@ -339,6 +372,80 @@ export default function AdminDashboard({
     await onDataUpdated();
   };
 
+  const startEditPrices = (product: Product) => {
+    setEditingProductId(product.id);
+    setEditPrices({
+      digital: Number(product.price_digital),
+      physical: Number(product.price_physical),
+      bundle: Number(product.price_bundle),
+      namePrintFee: Number(product.name_print_fee_per_pcs),
+    });
+  };
+
+  const handleSavePrices = async (productId: number) => {
+    const values = [
+      editPrices.digital,
+      editPrices.physical,
+      editPrices.bundle,
+      editPrices.namePrintFee,
+    ];
+    if (values.some((v) => !Number.isFinite(v) || v < 0)) {
+      alert("Harga tidak boleh kosong, negatif, atau bukan angka.");
+      return;
+    }
+
+    setIsSavingPrices(true);
+    const { error } = await supabase
+      .from("products")
+      .update({
+        price_digital: Math.round(editPrices.digital),
+        price_physical: Math.round(editPrices.physical),
+        price_bundle: Math.round(editPrices.bundle),
+        name_print_fee_per_pcs: Math.round(editPrices.namePrintFee),
+      })
+      .eq("id", productId);
+    setIsSavingPrices(false);
+
+    if (error) {
+      alert(`Gagal menyimpan harga: ${error.message}`);
+      return;
+    }
+    setEditingProductId(null);
+    await onDataUpdated();
+  };
+
+  const handleSavePaketSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const keys = Object.keys(SITE_SETTING_DEFAULTS) as SiteSettingKey[];
+    if (keys.some((k) => !Number.isFinite(paketSettings[k]) || paketSettings[k] < 0)) {
+      alert("Semua harga harus berupa angka dan tidak boleh negatif.");
+      return;
+    }
+    if (paketSettings.label_nama_min_per_pcs > paketSettings.label_nama_max_per_pcs) {
+      alert("Harga minimal label nama tidak boleh lebih besar dari maksimal.");
+      return;
+    }
+
+    setIsSavingPaket(true);
+    const now = new Date().toISOString();
+    const { error } = await supabase.from("site_settings").upsert(
+      keys.map((k) => ({
+        key: k,
+        value: Math.round(paketSettings[k]),
+        label: SITE_SETTING_LABELS[k],
+        updated_at: now,
+      })),
+      { onConflict: "key" }
+    );
+    setIsSavingPaket(false);
+
+    if (error) {
+      alert(`Gagal menyimpan harga paket: ${error.message}`);
+      return;
+    }
+    alert("Harga Paket Layanan berhasil disimpan.");
+  };
+
   const handleDeleteProduct = async (productId: number) => {
     if (!confirm("Hapus template undangan ini?")) return;
     const { error } = await supabase
@@ -470,6 +577,11 @@ export default function AdminDashboard({
             id: "promos" as AdminTab,
             label: `Voucher Promo (${promos.length})`,
             icon: Tag,
+          },
+          {
+            id: "paket" as AdminTab,
+            label: "Harga Paket Layanan",
+            icon: Package,
           },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -958,10 +1070,76 @@ export default function AdminDashboard({
                       <strong>
                         {formatRupiah(Number(product.price_bundle))}
                       </strong>
+                      • Biaya nama:{" "}
+                      <strong>
+                        {formatRupiah(Number(product.name_print_fee_per_pcs))}
+                      </strong>{" "}
+                      / pcs
                     </p>
+
+                    {editingProductId === product.id && (
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            ["digital", "Harga Digital (Rp)"],
+                            ["physical", "Harga Fisik (Rp)"],
+                            ["bundle", "Harga Bundling (Rp)"],
+                            ["namePrintFee", "Biaya Nama / pcs (Rp)"],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <label key={key} className="text-[11px] font-bold">
+                            {label}
+                            <input
+                              type="number"
+                              min={0}
+                              step={500}
+                              value={editPrices[key]}
+                              onChange={(e) =>
+                                setEditPrices((prev) => ({
+                                  ...prev,
+                                  [key]: Number(e.target.value),
+                                }))
+                              }
+                              className="mt-1 w-full px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-pill)] outline-none"
+                            />
+                          </label>
+                        ))}
+                        <div className="col-span-2 flex gap-2 justify-end">
+                          <button
+                            type="button"
+                            onClick={() => setEditingProductId(null)}
+                            disabled={isSavingPrices}
+                            className="bloom-pill-btn px-3.5 py-1.5 bg-[var(--bg-pill)] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            <span>Batal</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSavePrices(product.id)}
+                            disabled={isSavingPrices}
+                            className="bloom-pill-btn px-3.5 py-1.5 bg-[#D26230] text-white text-xs font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Save className="w-3.5 h-3.5" />
+                            <span>
+                              {isSavingPrices ? "Menyimpan..." : "Simpan Harga"}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditPrices(product)}
+                      className="bloom-pill-btn px-3.5 py-1.5 bg-[var(--bg-pill)] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Ubah Harga</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => handleToggleProductActive(product)}
@@ -993,6 +1171,79 @@ export default function AdminDashboard({
             })}
           </div>
         </div>
+      )}
+
+      {activeTab === "paket" && (
+        <form
+          onSubmit={handleSavePaketSettings}
+          className="max-w-2xl bloom-panel p-6 space-y-5"
+        >
+          <div>
+            <h2 className="text-lg font-extrabold">Harga Halaman Paket Layanan</h2>
+            <p className="text-xs opacity-75 mt-1">
+              Ini harga yang tampil di halaman Paket Layanan. Harga per template
+              di tab Katalog tidak ikut berubah.
+            </p>
+          </div>
+
+          {(
+            [
+              {
+                title: "Paket 1: Digital Image",
+                keys: ["paket_digital_mulai"] as SiteSettingKey[],
+              },
+              {
+                title: "Paket 2: Fisik Cetak",
+                keys: ["paket_fisik_per_pcs"] as SiteSettingKey[],
+              },
+              {
+                title: "Paket 3: Bundling Lengkap",
+                keys: ["paket_bundling_per_pcs"] as SiteSettingKey[],
+              },
+              {
+                title: "Label Nama Tamu (dicetak per kartu)",
+                keys: [
+                  "label_nama_min_per_pcs",
+                  "label_nama_max_per_pcs",
+                ] as SiteSettingKey[],
+              },
+            ] as const
+          ).map((group) => (
+            <div key={group.title} className="space-y-2">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#D26230]">
+                {group.title}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {group.keys.map((key) => (
+                  <label key={key} className="text-[11px] font-bold">
+                    {SITE_SETTING_LABELS[key]}
+                    <input
+                      type="number"
+                      min={0}
+                      step={100}
+                      value={paketSettings[key]}
+                      onChange={(e) =>
+                        setPaketSettings((prev) => ({
+                          ...prev,
+                          [key]: Number(e.target.value),
+                        }))
+                      }
+                      className="mt-1 w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-[var(--bg-pill)] outline-none"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <button
+            type="submit"
+            disabled={isSavingPaket}
+            className="bloom-pill-btn w-full py-3 bg-[#D26230] text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+          >
+            {isSavingPaket ? "Menyimpan..." : "Simpan Harga Paket Layanan"}
+          </button>
+        </form>
       )}
 
       {activeTab === "promos" && (
