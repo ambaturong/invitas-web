@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     .from("site_settings")
     .select("key, value")
     .in("key", ["paket_fisik_per_pcs", "paket_bundling_per_pcs"]);
-  if (settings.error) return fail(`Gagal membaca harga paket: ${settings.error.message}`, 500);
+  // Kalau tabel belum bisa dibaca, hanya pesanan fisik/bundling yang ditolak; paket digital tetap jalan.
   const perPcs = new Map<string, number>(
     (settings.data ?? []).map((r) => [String(r.key), Number(r.value)])
   );
@@ -61,9 +61,14 @@ export async function POST(req: NextRequest) {
     const unitPrice = digital
       ? Number(product.price_digital)
       : item.packageType === "physical"
-      ? physicalPerPcs
-      : bundlePerPcs;
-    if (unitPrice === undefined || !Number.isFinite(unitPrice)) return fail("Harga paket belum diatur. Hubungi admin.", 500);
+      ? (physicalPerPcs ?? NaN)
+      : (bundlePerPcs ?? NaN);
+    if (!digital && (settings.error || !Number.isFinite(unitPrice))) {
+      return fail(
+        `Harga paket fisik/bundling belum bisa dibaca${settings.error ? `: ${settings.error.message}` : ""}. Hubungi admin.`,
+        500
+      );
+    }
     subtotal += unitPrice * quantity + names.length * Number(product.name_print_fee_per_pcs || 0);
     if (!digital) weight += Number(product.weight_gram || 250) * quantity;
 

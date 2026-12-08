@@ -10,6 +10,7 @@ create table if not exists public.site_settings (
 
 grant select on public.site_settings to anon, authenticated;
 grant insert, update on public.site_settings to authenticated;
+grant select, insert, update, delete on public.site_settings to service_role;
 
 alter table public.site_settings enable row level security;
 
