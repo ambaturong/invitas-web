@@ -29,6 +29,18 @@ export async function POST(req: NextRequest) {
   const products = await db.from("products").select("*").eq("is_active", true);
   if (products.error) return fail(`Gagal membaca produk: ${products.error.message}`, 500);
 
+  // Harga paket fisik & bundling per pcs dari pengaturan Paket Layanan (site_settings).
+  const settings = await db
+    .from("site_settings")
+    .select("key, value")
+    .in("key", ["paket_fisik_per_pcs", "paket_bundling_per_pcs"]);
+  if (settings.error) return fail(`Gagal membaca harga paket: ${settings.error.message}`, 500);
+  const perPcs = new Map<string, number>(
+    (settings.data ?? []).map((r) => [String(r.key), Number(r.value)])
+  );
+  const physicalPerPcs = perPcs.get("paket_fisik_per_pcs");
+  const bundlePerPcs = perPcs.get("paket_bundling_per_pcs");
+
   const rows = [];
   let subtotal = 0;
   let weight = 0;
@@ -46,7 +58,12 @@ export async function POST(req: NextRequest) {
       .filter(Boolean);
     if (names.length > 5000) return fail("Daftar tamu maksimal 5000 nama.");
 
-    const unitPrice = Number(digital ? product.price_digital : item.packageType === "physical" ? product.price_physical : product.price_bundle);
+    const unitPrice = digital
+      ? Number(product.price_digital)
+      : item.packageType === "physical"
+      ? physicalPerPcs
+      : bundlePerPcs;
+    if (unitPrice === undefined || !Number.isFinite(unitPrice)) return fail("Harga paket belum diatur. Hubungi admin.", 500);
     subtotal += unitPrice * quantity + names.length * Number(product.name_print_fee_per_pcs || 0);
     if (!digital) weight += Number(product.weight_gram || 250) * quantity;
 

@@ -1,7 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import TemplateCanvas from "./TemplateCanvas";
+import {
+  SITE_SETTING_DEFAULTS,
+  SiteSettings,
+  fetchSiteSettings,
+} from "@/lib/siteSettings";
 import {
   templateForTheme,
   defaultValues,
@@ -191,6 +196,19 @@ export default function CustomizeModal({
   const [allRatios, setAllRatios] = useState<boolean>(false);
 
   const [packageType, setPackageType] = useState<PackageType>("digital");
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>({
+    ...SITE_SETTING_DEFAULTS,
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings().then((s) => {
+      if (active) setSiteSettings(s);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [aspectRatio, setAspectRatio] = useState<AspectRatioType>(
     template?.nativeRatio ?? "9:16"
   );
@@ -277,12 +295,13 @@ export default function CustomizeModal({
     reader.readAsText(file);
   };
 
+  // Paket fisik & bundling dihitung per pcs dari pengaturan Paket Layanan.
   const unitPrice =
     packageType === "digital"
       ? Number(product.price_digital)
       : packageType === "physical"
-      ? Number(product.price_physical)
-      : Number(product.price_bundle);
+      ? siteSettings.paket_fisik_per_pcs
+      : siteSettings.paket_bundling_per_pcs;
 
   const effectiveQty = packageType === "digital" ? 1 : Math.max(1, quantity);
   const packageSubtotal = unitPrice * effectiveQty;
@@ -648,15 +667,15 @@ export default function CustomizeModal({
                       id: "physical" as PackageType,
                       label: "Fisik Cetak",
                       desc: "Kartu + amplop premium",
-                      price: Number(product.price_physical),
-                      unit: "/ paket",
+                      price: siteSettings.paket_fisik_per_pcs,
+                      unit: "/ pcs",
                     },
                     {
                       id: "bundle" as PackageType,
                       label: "Bundling Lengkap",
                       desc: "Digital + Cetak Fisik",
-                      price: Number(product.price_bundle),
-                      unit: "/ paket",
+                      price: siteSettings.paket_bundling_per_pcs,
+                      unit: "/ pcs",
                     },
                   ].map((pkg) => {
                     const selected = packageType === pkg.id;
