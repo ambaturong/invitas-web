@@ -1,0 +1,21 @@
+=========================================================
+PANDUAN PEMISAHAN DASHBOARD PEMBELI VS ADMIN - INVITAS
+=========================================================
+
+1. CARA PASANG UPDATE INI:
+   - Ekstrak semua isi ZIP ini ke folder proyek kamu:
+     C:\invitas-ecommerce\invitas-web
+   - Klik YES / REPLACE ALL saat diminta menimpa file.
+
+2. PERUBAHAN ALUR AKSES & LOGIN:
+   - Tombol publik "Admin" di header sudah DIHILANGKAN. Pengunjung biasa hanya melihat Log in & Sign up.
+   - Sign up publik otomatis mendaftarkan akun sebagai PEMBELI.
+   - Ketika LOG IN:
+     a) Akun Pembeli -> Otomatis diarahkan ke DASHBOARD PEMBELI (ringkasan transaksi, lacak status verifikasi QRIS, riwayat pesanan, dan desain favorit).
+     b) Akun Khusus Admin (email: admin@invitas.studio atau akun Supabase dengan metadata role="admin") -> Otomatis diarahkan ke DASHBOARD PENGELOLA STUDIO ADMIN (verifikasi pesanan, upload template ke Storage, kelola voucher promo).
+   - Di dalam modal Log in juga tersedia 2 tombol simulasi cepat ("Login Akun Pembeli" dan "Login Khusus Admin") untuk demo presentasi.
+
+3. LOKASI ASET PRIBADI:
+   - QRIS Statis : public\images\qris-invitas.png
+   - Logo Navbar : src\components\Header.tsx
+   - Logo Hero   : src\app\page.tsx

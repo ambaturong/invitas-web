@@ -1,0 +1,20 @@
+=========================================================
+PANDUAN UPDATE TAMPILAN DRIBBBLE + LOGIN/SIGNUP INVITAS
+=========================================================
+
+1. CARA MEMASANG FILE ZIP INI:
+   - Ekstrak semua isi ZIP ini ke folder proyek kamu:
+     C:\invitas-ecommerce\invitas-web
+   - Klik YES / REPLACE ALL saat diminta menimpa file.
+
+2. FITUR BARU DI VERSI INI:
+   - Referensi UI Dribbble: Header dengan Search Bar pill di tengah, tombol Log in & Sign up di kanan atas, Filter Kategori horizontal, dan Kartu Karya 4:3 dengan hover overlay + likes/views.
+   - Login & Sign Up terhubung ke Supabase Auth + pintasan Demo Login 1-klik (Pembeli & Admin) untuk presentasi.
+   - Riwayat "Pesanan Saya" saat user sudah login.
+   - 6 Karya Undangan Ilustrasi Vector bawaan agar katalog langsung penuh & menarik meskipun database masih kosong.
+
+3. LOKASI GANTI ASET:
+   - QRIS Statis  : C:\invitas-ecommerce\invitas-web\public\images\qris-invitas.png
+   - Logo Navbar  : src\components\Header.tsx (baris ~63)
+   - Logo Hero    : src\app\page.tsx (baris ~213)
+   - No. WA Admin : src\components\CartCheckoutModal.tsx (baris ~26)

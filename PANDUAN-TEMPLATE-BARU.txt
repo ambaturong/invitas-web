@@ -1,0 +1,20 @@
+PANDUAN TEMPLATE BARU (v23 = build login aman v21 + 4 template + QRIS)
+
+1. Hentikan server (Ctrl+C), lalu timpa file:
+   Expand-Archive -Path "$HOME\Downloads\invitas-web-template-v23.zip" -DestinationPath . -Force
+2. Supabase > SQL Editor: jalankan isi supabase\3-template-baru.sql
+   (produk lama dinonaktifkan, 4 template baru dimasukkan; aman dijalankan ulang).
+   1-keamanan.sql dan 2-jadikan-admin.sql TIDAK perlu diulang bila sudah pernah dijalankan.
+3. npm.cmd run dev
+
+Cara kerja
+- Gambar kartu ada di public\templates (versi HD dan -sd untuk pratinjau). Pembeli tidak bisa mengubah gambar,
+  hanya mengisi kolom tulisan. Tulisan digambar di atas kartu oleh src\lib\templates.ts.
+- Tiga rasio (1:1, 9:16, 16:9) dibuat otomatis dari kartu yang sama; latar diambil dari kartu itu sendiri.
+- Admin: di daftar pesanan, tiap item berbasis template punya tombol "HD 1:1 / 9:16 / 16:9" (PNG 2160 px / 3840 px)
+  dan "Semua nama tamu" untuk menghasilkan file siap kirim ke pembeli.
+- QRIS: public\images\qris-invitas.png (dipakai di checkout).
+- Font template: public\fonts (lisensi SIL OFL).
+
+Menambah template berikutnya
+Kirim gambar kartu ke Claude; per template perlu: gambar bersih tanpa teks, daftar kolom, dan posisi teksnya.

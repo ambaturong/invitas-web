@@ -1,0 +1,5 @@
+PATCH V25 - HAPUS ANGKA LIKE DAN VIEWS PALSU
+Salin src dan file lain ke folder invitas-web (timpa). Tidak ada paket baru.
+- Angka like (84, 101, ...) dan views (2.3k, ...) di katalog dan Explore dihapus.
+- Opsi urut "Paling Banyak Disukai" dihapus; "Populer & Terkurasi" jadi "Pilihan studio".
+- Tombol hati tetap ada sebagai simpanan pribadi ("Simpan"/"Disimpan"), tanpa angka.

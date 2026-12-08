@@ -1,0 +1,12 @@
+PANDUAN CEPAT MENGGANTI ASET GAMBAR INVITAS:
+
+1. QRIS STATIS:
+   - Simpan gambar QRIS kamu di folder ini (public/images/) dengan nama persis:
+     qris-invitas.png
+   - Otomatis langsung muncul saat pembeli membuka Keranjang / Checkout.
+
+2. LOGO PRIBADI / CUSTOM:
+   - Simpan file logo kamu di folder ini (public/images/), misalnya: logo-pribadi.png
+   - Lalu buka file:
+     a) src/components/Header.tsx (baris ~52) -> ganti "/images/invitas-horizontal.svg" menjadi "/images/logo-pribadi.png"
+     b) src/app/page.tsx (baris ~193) -> ganti "/images/invitas-stacked.svg" menjadi "/images/logo-pribadi.png"

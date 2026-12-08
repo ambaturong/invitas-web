@@ -1,0 +1,7 @@
+1. Ekstrak zip ini di folder invitas-web (timpa semua).
+2. Supabase > SQL Editor: jalankan isi supabase\1-keamanan.sql
+3. Supabase > Authentication > Users > Add user: buat email + kata sandi admin (Auto Confirm).
+4. SQL Editor: ganti email di supabase\2-jadikan-admin.sql, lalu jalankan.
+5. Biarkan opsi "Confirm email" tetap AKTIF. Jika dimatikan, orang bisa mendaftar
+   memakai email orang lain dan melihat pesanannya.
+6. npm.cmd run dev

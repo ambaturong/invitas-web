@@ -1,0 +1,21 @@
+PATCH V24 - ANIMASI + TEMPLATE MENYESUAIKAN RASIO
+
+Cara pasang: salin isi folder ini (src, public, supabase, PANDUAN) ke folder invitas-web
+Anda dan timpa file yang sama. Tidak ada paket npm baru. Jalankan ulang: npm run dev
+
+1. Template menyesuaikan rasio
+   Setiap template (Pernikahan, Ulang Tahun, Khitan, Syukuran 7 Bulan) sekarang disusun ulang
+   untuk 1:1, 9:16 dan 16:9: potongan hiasan dipindah ke sudut/kolom baru dan teks ditata ulang,
+   bukan sekadar kartu kecil di tengah bingkai. Gambar kartu tetap tidak bisa diubah pengguna.
+   Unduhan HD admin memakai susunan yang sama (3840x2160, 2160x3840, 2160x2160).
+   File yang mengatur: src/lib/templateScenes.ts (per rasio). Template baru tanpa susunan
+   khusus tetap tampil seperti sebelumnya.
+
+2. Animasi dan transisi
+   - Modal muncul dengan fade + naik halus, latar menyala bertahap.
+   - Kolom form, kartu paket, dan katalog muncul berurutan.
+   - Ganti rasio: kanvas bertransisi (fade, skala, blur) lalu terisi.
+   - Semua tombol terasa menekan saat diklik; fokus kolom isian bersinar halus.
+   - Pengguna dengan pengaturan "kurangi gerakan" otomatis tanpa animasi.
+
+3. Belum dijalankan (menunggu Anda): supabase/3-template-baru.sql
