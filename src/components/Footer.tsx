@@ -133,6 +133,10 @@ export default function Footer() {
           </p>
         </div>
       </div>
+
+      <div className="w-full px-8 lg:px-14 py-4 border-t border-[var(--border-subtle)] text-xs opacity-75 text-center md:text-left">
+        © 2026 Invitas Studio. All rights reserved.
+      </div>
     </footer>
   );
 }
