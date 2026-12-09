@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { CartItem, Promo, ShippingMethod, UserProfile } from "@/lib/types";
 import { DEFAULT_SHIPPING_METHODS } from "@/lib/showcaseArtwork";
+import {
+  AddressValue,
+  EMPTY_ADDRESS,
+  formatAddress,
+  isAddressComplete,
+} from "@/lib/alamat";
+import AddressPicker from "@/components/AddressPicker";
 
 interface CartCheckoutModalProps {
   items: CartItem[];
@@ -54,7 +61,8 @@ export default function CartCheckoutModal({
     currentUser?.whatsapp || ""
   );
   const [customerEmail, setCustomerEmail] = useState(currentUser?.email || "");
-  const [shippingAddress, setShippingAddress] = useState("");
+  const [address, setAddress] = useState<AddressValue>(EMPTY_ADDRESS);
+  const shippingAddress = isAddressComplete(address) ? formatAddress(address) : "";
   const [selectedPhysicalShippingId, setSelectedPhysicalShippingId] =
     useState<number>(physicalShippingMethods[0]?.id || 2);
   const [notes, setNotes] = useState("");
@@ -497,19 +505,7 @@ export default function CartCheckoutModal({
                           })}
                         </select>
                       </div>
-                      <div className="col-span-2">
-                        <label className="text-[11px] font-bold block mb-1">
-                          Alamat Lengkap Pengiriman *
-                        </label>
-                        <textarea
-                          rows={2}
-                          required
-                          placeholder="Jalan, Nomor Rumah, RT/RW, Kecamatan, Kota, Kode Pos"
-                          value={shippingAddress}
-                          onChange={(e) => setShippingAddress(e.target.value)}
-                          className="w-full p-3 rounded-xl text-xs font-medium bg-[var(--bg-pill)] border border-transparent focus:border-[#D26230] outline-none"
-                        />
-                      </div>
+                      <AddressPicker value={address} onChange={setAddress} />
                     </>
                   ) : (
                     <div className="col-span-2 p-3.5 rounded-xl bg-[var(--bg-pill)] text-xs">
