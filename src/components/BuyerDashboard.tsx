@@ -15,6 +15,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { OrderRecord, OrderStatusType, Product, UserProfile } from "@/lib/types";
 import InvitationArtwork from "./InvitationArtwork";
+import ChatThread from "./ChatThread";
 
 interface BuyerDashboardProps {
   currentUser: UserProfile;
@@ -160,6 +161,18 @@ export default function BuyerDashboard({
             <p className="text-2xl font-extrabold">{completedCount} Undangan</p>
           </div>
         </div>
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-xl font-extrabold flex items-center gap-2">
+          <MessageCircle className="w-5 h-5 text-[#D26230]" />
+          <span>Chat dengan Admin Invitas</span>
+        </h2>
+        <ChatThread
+          customerEmail={currentUser.email}
+          senderRole="customer"
+          emptyText="Ada pertanyaan soal desain, pembayaran, atau pengiriman? Tulis di sini, admin akan membalas."
+        />
       </div>
 
       <div className="space-y-4">

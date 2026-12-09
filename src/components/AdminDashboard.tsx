@@ -17,6 +17,7 @@ import {
   Pencil,
   Save,
   X,
+  MessageCircle,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -36,6 +37,7 @@ import {
   fetchSiteSettings,
 } from "@/lib/siteSettings";
 import TemplateDownloads from "./TemplateDownloads";
+import ChatAdminInbox from "./ChatAdminInbox";
 
 interface AdminDashboardProps {
   currentUser: UserProfile | null;
@@ -46,7 +48,7 @@ interface AdminDashboardProps {
   onDataUpdated: () => Promise<void> | void;
 }
 
-type AdminTab = "orders" | "products" | "promos" | "paket";
+type AdminTab = "orders" | "products" | "promos" | "paket" | "chat";
 
 const STATUS_LABELS: Record<
   OrderStatusType,
@@ -570,6 +572,11 @@ export default function AdminDashboard({
             id: "paket" as AdminTab,
             label: "Harga Paket Layanan",
             icon: Package,
+          },
+          {
+            id: "chat" as AdminTab,
+            label: "Pesan Pelanggan",
+            icon: MessageCircle,
           },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -1133,6 +1140,8 @@ export default function AdminDashboard({
           </div>
         </div>
       )}
+
+      {activeTab === "chat" && <ChatAdminInbox />}
 
       {activeTab === "paket" && (
         <form
