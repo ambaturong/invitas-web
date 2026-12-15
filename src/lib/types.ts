@@ -130,6 +130,13 @@ export interface OrderRecord {
   order_status: OrderStatusType;
   digital_result_files?: unknown;
   tracking_number?: string | null;
+  payment_proof_path?: string | null;
+  payment_proof_at?: string | null;
+  payment_note?: string | null;
+  shipped_at?: string | null;
+  completed_at?: string | null;
+  completed_by?: "customer" | "auto" | null;
+  reviews?: Array<{ rating: number; comment?: string | null; created_at: string }> | null;
   confirmed_by_admin_id?: string | null;
   created_at: string;
   updated_at?: string;

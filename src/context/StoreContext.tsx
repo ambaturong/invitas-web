@@ -150,10 +150,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       (async () => {
         const { data } = await supabase.auth.getSession();
         if (!data.session) return { data: [] };
+        // Pesanan "dikirim" lebih dari 14 hari otomatis jadi selesai (gagal diam-diam bila SQL 7 belum dijalankan)
+        await supabase.rpc("auto_complete_orders");
         return supabase
           .from("orders")
           .select(
-            "*, users!orders_user_id_fkey(name, email, whatsapp), promos(code, title), shipping_methods(name, delivery_type), order_items(*, products(title), order_recipient_names(recipient_name, source_type))"
+            "*, users!orders_user_id_fkey(name, email, whatsapp), promos(code, title), shipping_methods(name, delivery_type), order_items(*, products(title), order_recipient_names(recipient_name, source_type)), reviews(rating, comment, created_at)"
           )
           .order("created_at", { ascending: false });
       })(),

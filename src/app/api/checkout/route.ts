@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PACKAGES = ["digital", "physical", "bundle"];
-const RATIOS = ["1:1", "9:16", "all"];
+const RATIOS = ["1:1", "9:16", "16:9", "all"];
 const SOURCES = ["manual", "txt", "csv"];
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
@@ -194,5 +194,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ invoiceCode, totalAmount: total });
+  return NextResponse.json({ invoiceCode, totalAmount: total, orderId: order.data.id });
 }

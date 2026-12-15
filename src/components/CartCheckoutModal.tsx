@@ -7,7 +7,6 @@ import {
   Tag,
   Truck,
   QrCode,
-  MessageCircle,
   CheckCircle2,
   ShoppingBag,
 } from "lucide-react";
@@ -20,6 +19,7 @@ import {
   isAddressComplete,
 } from "@/lib/alamat";
 import AddressPicker from "@/components/AddressPicker";
+import PaymentProofUpload from "@/components/PaymentProofUpload";
 
 interface CartCheckoutModalProps {
   items: CartItem[];
@@ -32,7 +32,6 @@ interface CartCheckoutModalProps {
   onClose: () => void;
 }
 
-const ADMIN_WHATSAPP = "6285839152149";
 
 export default function CartCheckoutModal({
   items,
@@ -97,6 +96,7 @@ export default function CartCheckoutModal({
   const [qrisImgError, setQrisImgError] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<{
     invoiceCode: string;
+    orderId?: number;
     totalAmount: number;
     customerName: string;
     itemSummary: string;
@@ -230,7 +230,7 @@ export default function CartCheckoutModal({
       .join("\n");
 
     // Pesanan disimpan oleh server agar tabel tidak perlu dibuka ke browser
-    let result: { invoiceCode: string; totalAmount: number };
+    let result: { invoiceCode: string; totalAmount: number; orderId?: number };
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -264,24 +264,19 @@ export default function CartCheckoutModal({
       return;
     }
 
-    const { invoiceCode, totalAmount: savedTotal } = result;
+    const { invoiceCode, totalAmount: savedTotal, orderId } = result;
 
     setIsSubmitting(false);
 
     setCompletedOrder({
       invoiceCode,
+      orderId,
       totalAmount: savedTotal,
       customerName: customerName.trim(),
       itemSummary,
     });
     onClearCart();
     onOrderSuccess();
-  };
-
-  const buildWhatsappUrl = () => {
-    if (!completedOrder) return "#";
-    const message = `Halo Admin Invitas! Saya sudah melakukan pemesanan dan pembayaran QRIS:\n\n*Kode Invoice:* ${completedOrder.invoiceCode}\n*Nama:* ${completedOrder.customerName}\n*Total Bayar:* ${formatRupiah(completedOrder.totalAmount)}\n\n*Detail Item:*\n${completedOrder.itemSummary}\n\nBerikut saya lampirkan bukti transfer QRIS-nya. Terima kasih!`;
-    return `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(message)}`;
   };
 
   return (
@@ -328,24 +323,23 @@ export default function CartCheckoutModal({
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--bg-pill)] text-left text-xs space-y-1.5">
-              <p className="font-extrabold uppercase">Konfirmasi Bukti Bayar:</p>
+            <div className="p-4 rounded-2xl bg-[var(--bg-pill)] text-left text-xs space-y-2.5">
+              <p className="font-extrabold uppercase">Unggah Bukti Pembayaran:</p>
               <p>
-                Klik tombol WhatsApp di bawah untuk mengirim rincian kode
-                invoice otomatis beserta <em>screenshot</em> bukti transfer QRIS.
+                Setelah membayar lewat QRIS, unggah <em>screenshot</em> bukti
+                transfer di sini. Admin akan mengecek buktinya, lalu pesanan
+                Anda diproses. Bisa juga diunggah nanti dari Dashboard
+                Pelanggan.
               </p>
+              {completedOrder.orderId ? (
+                <PaymentProofUpload
+                  orderId={completedOrder.orderId}
+                  onUploaded={onOrderSuccess}
+                />
+              ) : null}
             </div>
 
             <div className="flex items-center justify-center gap-3 pt-2">
-              <a
-                href={buildWhatsappUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bloom-pill-btn px-6 py-3.5 bg-[#25D366] text-[#111] font-extrabold text-sm flex items-center gap-2 shadow-md"
-              >
-                <MessageCircle className="w-5 h-5" />
-                <span>Kirim Bukti QRIS via WhatsApp</span>
-              </a>
               <button
                 type="button"
                 onClick={onClose}

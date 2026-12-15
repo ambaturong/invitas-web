@@ -38,6 +38,8 @@ import {
 } from "@/lib/siteSettings";
 import TemplateDownloads from "./TemplateDownloads";
 import ChatAdminInbox from "./ChatAdminInbox";
+import PaymentProofLink from "./PaymentProofLink";
+import { StarRow } from "./ReviewForm";
 
 interface AdminDashboardProps {
   currentUser: UserProfile | null;
@@ -214,6 +216,27 @@ export default function AdminDashboard({
 
     if (error) {
       alert(`Gagal memperbarui status: ${error.message}`);
+      return;
+    }
+    await onDataUpdated();
+  };
+
+  const handleRejectProof = async (orderId: number) => {
+    const reason = window.prompt(
+      "Alasan menolak bukti pembayaran (akan dilihat pelanggan):",
+      "Bukti tidak jelas / nominal tidak sesuai"
+    );
+    if (reason === null) return;
+    const { error } = await supabase
+      .from("orders")
+      .update({
+        order_status: "pending_payment",
+        payment_note: reason.trim() || "Bukti pembayaran ditolak.",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", orderId);
+    if (error) {
+      alert(`Gagal menolak bukti: ${error.message}`);
       return;
     }
     await onDataUpdated();
@@ -761,6 +784,77 @@ export default function AdminDashboard({
                         {order.wa_confirmation_note}
                       </p>
                     )}
+
+                    {order.payment_proof_path && (
+                      <div className="pt-1.5 space-y-1.5">
+                        <PaymentProofLink path={order.payment_proof_path} />
+                        {order.payment_proof_at && (
+                          <p className="text-[11px] opacity-65">
+                            Diunggah{" "}
+                            {new Date(order.payment_proof_at).toLocaleString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {order.order_status === "waiting_confirmation" && (
+                      <div className="flex gap-2 pt-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateOrderStatus(order.id, "packed")}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold cursor-pointer"
+                        >
+                          Terima & Proses
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRejectProof(order.id)}
+                          className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-extrabold cursor-pointer"
+                        >
+                          Tolak Bukti
+                        </button>
+                      </div>
+                    )}
+
+                    {order.order_status === "shipped" && (
+                      <p className="text-[11px] opacity-75 pt-1">
+                        Menunggu pelanggan menekan &quot;Pesanan Selesai&quot;
+                        {order.shipped_at
+                          ? ` (otomatis selesai ${new Date(
+                              new Date(order.shipped_at).getTime() + 14 * 86400000
+                            ).toLocaleDateString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })})`
+                          : ""}
+                        .
+                      </p>
+                    )}
+
+                    {order.order_status === "completed" && (
+                      <div className="pt-1 space-y-0.5">
+                        <p className="text-[11px] opacity-75">
+                          Diselesaikan{" "}
+                          {order.completed_by === "auto" ? "otomatis (14 hari)" : "oleh pelanggan"}
+                        </p>
+                        {order.reviews?.[0] && (
+                          <>
+                            <StarRow rating={order.reviews[0].rating} />
+                            {order.reviews[0].comment && (
+                              <p className="text-[11px] italic opacity-80">
+                                “{order.reviews[0].comment}”
+                              </p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="md:col-span-3 flex flex-col items-stretch md:items-end justify-between space-y-2.5">
@@ -793,7 +887,8 @@ export default function AdminDashboard({
                           e.target.value as OrderStatusType
                         )
                       }
-                      className="w-full px-3 py-2 rounded-xl text-xs font-bold bg-[var(--bg-pill)] outline-none cursor-pointer"
+                      disabled={order.order_status === "completed"}
+                      className="w-full px-3 py-2 rounded-xl text-xs font-bold bg-[var(--bg-pill)] outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <option value="pending_payment">
                         Menunggu Pembayaran QRIS
@@ -805,7 +900,9 @@ export default function AdminDashboard({
                         Diproses / Dikemas Studio
                       </option>
                       <option value="shipped">Dalam Pengiriman Kurir</option>
-                      <option value="completed">Selesai / Terkirim</option>
+                      {order.order_status === "completed" && (
+                        <option value="completed">Selesai / Terkirim</option>
+                      )}
                       <option value="cancelled">Dibatalkan</option>
                     </select>
 

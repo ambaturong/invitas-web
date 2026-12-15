@@ -1,0 +1,35 @@
+PATCH V26 - PESANAN SELESAI OLEH PELANGGAN, ULASAN BINTANG, BUKTI BAYAR DI WEB
+
+LANGKAH PASANG
+1. Supabase > SQL Editor: jalankan isi supabase\7-selesai-ulasan-bukti-bayar.sql (aman dijalankan ulang).
+2. Hentikan server (Ctrl+C), lalu: npm.cmd run dev
+   Tidak ada paket npm baru.
+
+PERUBAHAN
+1. Konfirmasi pembayaran di web (tanpa WhatsApp)
+   - Setelah invoice dibuat, pelanggan mengunggah bukti bayar (PNG/JPG/WEBP/PDF, maks 5 MB).
+     Bisa juga nanti dari Dashboard Pelanggan (kartu pesanan berstatus Menunggu Pembayaran).
+   - Status otomatis menjadi "Menunggu Verifikasi Admin". Pelanggan boleh mengganti bukti selama belum diverifikasi.
+   - Admin: di kartu pesanan ada "Lihat Bukti Pembayaran", lalu "Terima & Proses" (-> Dikemas)
+     atau "Tolak Bukti" (kembali ke Menunggu Pembayaran + alasan yang tampil di sisi pelanggan).
+   - Bukti disimpan di bucket privat "payment-proofs"; hanya pemilik dan admin yang bisa membuka (tautan sementara 5 menit).
+
+2. Pesanan selesai oleh pelanggan
+   - Admin tetap mengatur: Menunggu Pembayaran -> Dikemas -> Dikirim (+ resi).
+   - Opsi "Selesai" dihapus dari dropdown admin dan dikunci di database (trigger), jadi hanya bisa lewat:
+     a) pelanggan menekan tombol "Pesanan Selesai" (status Dikirim), atau
+     b) otomatis 14 hari setelah status berubah ke Dikirim (kolom shipped_at diisi otomatis).
+   - Auto-selesai dijalankan fungsi auto_complete_orders(), dipanggil setiap data dimuat di web.
+     Opsional: jadwalkan tiap jam lewat pg_cron (contoh ada di file SQL).
+   - Pesanan yang sudah berstatus Dikirim sebelum patch: hitungan 14 hari dimulai dari updated_at.
+
+3. Ulasan
+   - Setelah selesai, pelanggan bisa memberi 1-5 bintang + komentar (sekali per pesanan).
+   - Admin melihat bintang dan komentar di kartu pesanan.
+
+FILE BERUBAH
+ src\components\BuyerDashboard.tsx, AdminDashboard.tsx, CartCheckoutModal.tsx
+ src\context\StoreContext.tsx, src\lib\types.ts, src\app\api\checkout\route.ts
+FILE BARU
+ src\components\PaymentProofUpload.tsx, PaymentProofLink.tsx, ReviewForm.tsx
+ supabase\7-selesai-ulasan-bukti-bayar.sql

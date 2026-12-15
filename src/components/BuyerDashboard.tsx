@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import {
+  X,
   ShoppingBag,
   ReceiptText,
   Heart,
@@ -16,6 +18,9 @@ import { supabase } from "@/lib/supabase";
 import { OrderRecord, OrderStatusType, Product, UserProfile } from "@/lib/types";
 import InvitationArtwork from "./InvitationArtwork";
 import ChatThread from "./ChatThread";
+import PaymentProofUpload from "./PaymentProofUpload";
+import PaymentProofLink from "./PaymentProofLink";
+import ReviewForm, { StarRow } from "./ReviewForm";
 
 interface BuyerDashboardProps {
   currentUser: UserProfile;
@@ -26,7 +31,7 @@ interface BuyerDashboardProps {
   onOrdersUpdated?: () => Promise<void> | void;
 }
 
-const ADMIN_WHATSAPP = "6285839152149";
+const AUTO_COMPLETE_DAYS = 14;
 
 const STATUS_BADGES: Record<OrderStatusType, { label: string; style: string }> = {
   pending_payment: {
@@ -74,6 +79,8 @@ export default function BuyerDashboard({
       maximumFractionDigits: 0,
     }).format(amount);
 
+  const [reviewOrder, setReviewOrder] = useState<OrderRecord | null>(null);
+
   const myOrders = orders.filter(
     (o) =>
       o.user_id === currentUser.id ||
@@ -92,19 +99,155 @@ export default function BuyerDashboard({
     (o) => o.order_status === "completed"
   ).length;
 
-  const handleConfirmWaClicked = async (order: OrderRecord) => {
-    if (order.order_status === "pending_payment") {
-      const { error } = await supabase.rpc("confirm_my_order", { p_order_id: order.id });
-      if (error) {
-        alert(`Gagal memperbarui status: ${error.message}`);
-        return;
-      }
-      if (onOrdersUpdated) await onOrdersUpdated();
+  const refresh = async () => {
+    if (onOrdersUpdated) await onOrdersUpdated();
+  };
+
+  const handleCompleteOrder = async (order: OrderRecord) => {
+    const ok = window.confirm(
+      `Konfirmasi pesanan ${order.invoice_code} sudah Anda terima?\nSetelah ini status menjadi selesai dan tidak bisa diubah.`
+    );
+    if (!ok) return;
+    const { error } = await supabase.rpc("complete_my_order", { p_order_id: order.id });
+    if (error) {
+      alert(`Gagal menyelesaikan pesanan: ${error.message}`);
+      return;
     }
+    await refresh();
+    setReviewOrder(order);
+  };
+
+  const renderActions = (order: OrderRecord) => {
+    if (order.order_status === "pending_payment") {
+      return (
+        <div className="w-full space-y-2">
+          {order.payment_note && (
+            <p className="text-[11px] font-bold text-red-600 text-right">
+              Bukti ditolak admin: {order.payment_note}
+            </p>
+          )}
+          <p className="text-[11px] opacity-75 text-right">
+            Bayar via QRIS, lalu unggah bukti pembayaran (PNG/JPG/PDF, maks 5 MB).
+          </p>
+          <PaymentProofUpload orderId={order.id} onUploaded={refresh} />
+        </div>
+      );
+    }
+
+    if (order.order_status === "waiting_confirmation") {
+      return (
+        <div className="w-full space-y-2 flex flex-col items-end">
+          <p className="text-[11px] opacity-75 text-right">
+            Bukti terkirim, menunggu pengecekan admin.
+          </p>
+          {order.payment_proof_path && (
+            <PaymentProofLink path={order.payment_proof_path} label="Lihat bukti saya" />
+          )}
+          <PaymentProofUpload orderId={order.id} hasProof onUploaded={refresh} />
+        </div>
+      );
+    }
+
+    if (order.order_status === "shipped") {
+      const base = order.shipped_at ? new Date(order.shipped_at) : null;
+      let sisa: number | null = null;
+      if (base) {
+        const deadline = base.getTime() + AUTO_COMPLETE_DAYS * 86400000;
+        sisa = Math.max(0, Math.ceil((deadline - Date.now()) / 86400000));
+      }
+      return (
+        <div className="w-full space-y-2 flex flex-col items-end">
+          <button
+            type="button"
+            onClick={() => handleCompleteOrder(order)}
+            className="bloom-pill-btn px-4 py-2 bg-emerald-600 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Pesanan Selesai</span>
+          </button>
+          <p className="text-[11px] opacity-75 text-right">
+            Klik setelah pesanan Anda sampai.
+            {sisa !== null &&
+              ` Jika tidak diklik, otomatis selesai dalam ${sisa} hari.`}
+          </p>
+        </div>
+      );
+    }
+
+    if (order.order_status === "completed") {
+      const review = order.reviews?.[0];
+      return (
+        <div className="w-full space-y-2 flex flex-col items-end">
+          {order.completed_by === "auto" && (
+            <p className="text-[11px] opacity-65 text-right">
+              Diselesaikan otomatis ({AUTO_COMPLETE_DAYS} hari setelah dikirim).
+            </p>
+          )}
+          {review ? (
+            <div className="text-right space-y-1">
+              <StarRow rating={review.rating} />
+              {review.comment && (
+                <p className="text-[11px] italic opacity-80">“{review.comment}”</p>
+              )}
+            </div>
+          ) : (
+            <ReviewForm
+              orderId={order.id}
+              customerEmail={currentUser.email}
+              onSaved={refresh}
+            />
+          )}
+        </div>
+      );
+    }
+
+    return null;
   };
 
   return (
     <section className="w-full px-8 lg:px-14 py-10 space-y-10">
+      {reviewOrder && (
+        <div className="anim-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="anim-modal bloom-panel w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <p className="text-xs font-extrabold uppercase tracking-widest text-emerald-600">
+                  Pesanan {reviewOrder.invoice_code} selesai
+                </p>
+                <h3 className="text-xl font-extrabold">Bagaimana pengalaman Anda?</h3>
+                <p className="text-xs opacity-75">
+                  Beri bintang dan ulasan. Ulasan bintang 4 ke atas bisa tampil sebagai
+                  testimoni di beranda dengan nama yang disamarkan.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewOrder(null)}
+                aria-label="Tutup"
+                className="w-8 h-8 shrink-0 rounded-full bg-[var(--bg-pill)] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ReviewForm
+              orderId={reviewOrder.id}
+              customerEmail={currentUser.email}
+              onSaved={async () => {
+                setReviewOrder(null);
+                await refresh();
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setReviewOrder(null)}
+              className="text-[11px] font-bold opacity-70 hover:opacity-100 cursor-pointer"
+            >
+              Nanti saja
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="rounded-[26px] bg-[#DFD1B8]/65 dark:bg-[#2B1032] border border-[var(--border-subtle)] p-8 flex items-center justify-between gap-8">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--bg-surface)] text-xs font-extrabold text-[#D26230]">
@@ -276,22 +419,7 @@ export default function BuyerDashboard({
                     >
                       {statusObj.label}
                     </span>
-                    <a
-                      href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                        `Halo Admin Invitas, saya ${
-                          order.users?.name || currentUser.fullName
-                        } ingin konfirmasi pembayaran / menanyakan progres invoice ${
-                          order.invoice_code
-                        } sebesar ${formatRupiah(Number(order.total_amount))}.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => handleConfirmWaClicked(order)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline pt-1"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Konfirmasi Bukti QRIS via WA</span>
-                    </a>
+                    {renderActions(order)}
                   </div>
                 </div>
               );

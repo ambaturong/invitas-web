@@ -1,0 +1,18 @@
+PATCH V27 - TESTIMONI BERGULIR + MODAL REVIEW OTOMATIS
+
+LANGKAH PASANG
+1. Pastikan V26 sudah jalan (supabase\7-selesai-ulasan-bukti-bayar.sql sudah dijalankan).
+2. Supabase > SQL Editor: jalankan isi supabase\8-testimonial.sql (aman dijalankan ulang).
+3. Hentikan server (Ctrl+C), lalu: npm.cmd run dev. Tidak ada paket npm baru.
+
+PERUBAHAN
+1. Testimoni di beranda (komponen Testimonials, di bawah katalog)
+   - Hanya ulasan bintang 4-5 yang ada komentarnya.
+   - Nama disamarkan: "Gilang Junior" -> "G*** J.". Email tidak pernah tampil.
+   - Bergulir otomatis tiap 5 detik, berhenti saat kursor di atasnya, ada titik navigasi.
+   - Kalau belum ada ulasan yang memenuhi syarat, bagian ini tidak tampil.
+2. Setelah pembeli menekan "Pesanan Selesai", jendela ulasan (bintang + kotak komentar)
+   langsung terbuka. Bisa ditutup dengan "Nanti saja", formnya tetap ada di kartu pesanan.
+
+FILE BERUBAH : src\app\page.tsx, src\components\BuyerDashboard.tsx
+FILE BARU    : src\components\Testimonials.tsx, supabase\8-testimonial.sql

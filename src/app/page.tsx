@@ -15,6 +15,7 @@ import InvitationArtwork from "@/components/InvitationArtwork";
 import BuyerDashboard from "@/components/BuyerDashboard";
 import AdminDashboard from "@/components/AdminDashboard";
 import Footer from "@/components/Footer";
+import Testimonials from "@/components/Testimonials";
 import { useStore } from "@/context/StoreContext";
 
 export default function HomePage() {
@@ -303,6 +304,8 @@ export default function HomePage() {
               </Link>
             </div>
           </section>
+
+          <Testimonials />
         </main>
       )}
 
